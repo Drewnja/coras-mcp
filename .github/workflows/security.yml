@@ -1,0 +1,16 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  argv-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vldvr/argv-guard-mcp@v4.1.0
+        with:
+          path: .
+          check-prompts: true

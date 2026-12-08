@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+from pathlib import Path
 import shutil
 import tempfile
 
@@ -13,6 +14,8 @@ from .spec import SpecError
 
 VERSION = "1.0.0"
 MAX_PREVIEW_BYTES = 4 * 1024 * 1024
+ALLOWED_DIAGRAM_EXTENSIONS = (".dgx",)
+ALLOWED_EXPORT_EXTENSIONS = (".png", ".svg")
 
 
 class ToolError(Exception):
@@ -30,13 +33,54 @@ def _require(arguments, name):
     return value
 
 
-def _resolve_path(path, must_exist=False, default_suffix=".dgx"):
-    path = os.path.abspath(os.path.expanduser(str(path)))
-    if default_suffix and not os.path.splitext(path)[1]:
-        path += default_suffix
-    if must_exist and not os.path.isfile(path):
-        raise ToolError("no such file: %s" % path)
-    return path
+def _check_workspace(resolved):
+    workspace = os.environ.get("CORAS_WORKSPACE_DIR")
+    if not workspace:
+        return
+    base_dir = Path(workspace).expanduser().resolve()
+    try:
+        in_workspace = resolved.is_relative_to(base_dir)
+    except AttributeError:
+        try:
+            resolved.relative_to(base_dir)
+            in_workspace = True
+        except ValueError:
+            in_workspace = False
+    if not in_workspace:
+        raise ToolError("path %s is outside CORAS_WORKSPACE_DIR (%s)" % (resolved, base_dir))
+
+
+def _resolve_path(path, must_exist=False, default_suffix=".dgx",
+                  allowed_suffixes=ALLOWED_DIAGRAM_EXTENSIONS):
+    raw = str(path)
+    if default_suffix and not os.path.splitext(raw)[1]:
+        raw += default_suffix
+    resolved = Path(raw).expanduser().resolve()
+    if allowed_suffixes is not None:
+        suffix = resolved.suffix.lower()
+        if suffix not in allowed_suffixes:
+            raise ToolError(
+                "unsupported file extension %r (allowed: %s)"
+                % (suffix or "(none)", ", ".join(allowed_suffixes))
+            )
+    _check_workspace(resolved)
+    resolved_str = str(resolved)
+    if must_exist and not os.path.isfile(resolved_str):
+        raise ToolError("no such file: %s" % resolved_str)
+    return resolved_str
+
+
+def _resolve_export_path(path):
+    resolved = Path(str(path)).expanduser().resolve()
+    if resolved.suffix and not resolved.is_dir():
+        suffix = resolved.suffix.lower()
+        if suffix not in ALLOWED_EXPORT_EXTENSIONS:
+            raise ToolError(
+                "unsupported export extension %r (allowed: %s)"
+                % (suffix, ", ".join(ALLOWED_EXPORT_EXTENSIONS))
+            )
+    _check_workspace(resolved)
+    return str(resolved)
 
 
 def _spec_from_arguments(arguments):
@@ -541,7 +585,7 @@ def render_diagram(arguments):
     if out is None:
         out = tempfile.mkdtemp(prefix="coras-render-")
     else:
-        out = os.path.abspath(os.path.expanduser(str(out)))
+        out = _resolve_export_path(out)
 
     try:
         result = bridge.render(path, out, diagram=diagram, fmt=fmt, scale=scale)

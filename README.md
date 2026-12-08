@@ -1,8 +1,10 @@
 # coras-mcp
 
 [![tests](https://github.com/Drewnja/coras-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/Drewnja/coras-mcp/actions/workflows/test.yml)
+[![security](https://github.com/Drewnja/coras-mcp/actions/workflows/security.yml/badge.svg)](https://github.com/Drewnja/coras-mcp/actions/workflows/security.yml)
 [![npm](https://img.shields.io/npm/v/coras-mcp.svg)](https://www.npmjs.com/package/coras-mcp)
 [![licence](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+![argv-guard: Grade B](https://vldvr.github.io/argv-guard-mcp/security-index/badges/grade-B.svg)
 
 Describe a risk picture in words; get a real **CORAS** diagram, in a file the
 SINTEF *Threat Modelling Tool* opens natively — laid out the way a CORAS
@@ -24,7 +26,7 @@ through the editor's own renderer — this is exactly what the tool draws.</sub>
 **One line, if your assistant speaks MCP:**
 
 ```bash
-npx -y coras-mcp
+npx -y coras-mcp@1.0.0
 ```
 
 That is the command to give it. Per client:
@@ -34,40 +36,40 @@ That is the command to give it. Per client:
 <tr><td><b>Claude Code</b></td><td>
 
 ```bash
-claude mcp add coras -s user -- npx -y coras-mcp
+claude mcp add coras -s user -- npx -y coras-mcp@1.0.0
 ```
 </td></tr>
 <tr><td><b>Codex CLI</b></td><td>
 
 ```bash
-codex mcp add coras -- npx -y coras-mcp
+codex mcp add coras -- npx -y coras-mcp@1.0.0
 ```
 or in `~/.codex/config.toml`:
 ```toml
 [mcp_servers.coras]
 command = "npx"
-args = ["-y", "coras-mcp"]
+args = ["-y", "coras-mcp@1.0.0"]
 ```
 </td></tr>
 <tr><td><b>Claude Desktop</b></td><td>
 
 `claude_desktop_config.json` → Settings ▸ Developer ▸ Edit Config:
 ```json
-{ "mcpServers": { "coras": { "command": "npx", "args": ["-y", "coras-mcp"] } } }
+{ "mcpServers": { "coras": { "command": "npx", "args": ["-y", "coras-mcp@1.0.0"] } } }
 ```
 </td></tr>
 <tr><td><b>Cursor</b></td><td>
 
 `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 ```json
-{ "mcpServers": { "coras": { "command": "npx", "args": ["-y", "coras-mcp"] } } }
+{ "mcpServers": { "coras": { "command": "npx", "args": ["-y", "coras-mcp@1.0.0"] } } }
 ```
 </td></tr>
 <tr><td><b>VS Code / Copilot</b></td><td>
 
 `.vscode/mcp.json`:
 ```json
-{ "servers": { "coras": { "command": "npx", "args": ["-y", "coras-mcp"] } } }
+{ "servers": { "coras": { "command": "npx", "args": ["-y", "coras-mcp@1.0.0"] } } }
 ```
 </td></tr>
 <tr><td><b>Windsurf</b></td><td>
@@ -76,11 +78,11 @@ args = ["-y", "coras-mcp"]
 </td></tr>
 <tr><td><b>Zed</b></td><td>
 
-`settings.json` → `"context_servers": { "coras": { "command": { "path": "npx", "args": ["-y", "coras-mcp"] } } }`
+`settings.json` → `"context_servers": { "coras": { "command": { "path": "npx", "args": ["-y", "coras-mcp@1.0.0"] } } }`
 </td></tr>
 <tr><td><b>Anything else</b></td><td>
 
-It is an ordinary stdio MCP server. Command `npx`, arguments `-y coras-mcp`.
+It is an ordinary stdio MCP server. Command `npx`, arguments `-y coras-mcp@1.0.0`.
 </td></tr>
 </table>
 

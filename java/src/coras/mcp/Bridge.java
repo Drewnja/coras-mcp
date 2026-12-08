@@ -16,6 +16,8 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.PrintStream;
 import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -264,7 +266,8 @@ public final class Bridge {
             rm.setDoubleBufferingEnabled(doubleBuffering);
             g.dispose();
         }
-        ImageIO.write(image, "png", target);
+        Path safePath = resolveOutputPath(target, ".png");
+        ImageIO.write(image, "png", safePath.toFile());
         return new Rectangle2D.Double(0, 0, image.getWidth(), image.getHeight());
     }
 
@@ -302,7 +305,16 @@ public final class Bridge {
             rm.setDoubleBufferingEnabled(doubleBuffering);
         }
 
-        OutputStream os = new FileOutputStream(target);
+        Path safePath = resolveOutputPath(target, ".svg");
+        String workspace = System.getenv("CORAS_WORKSPACE_DIR");
+        if (workspace != null && !workspace.trim().isEmpty()) {
+            Path base = new File(workspace).toPath().toAbsolutePath().normalize().toRealPath();
+            if (!safePath.startsWith(base)) {
+                throw new IllegalArgumentException(
+                        "path " + safePath + " is outside CORAS_WORKSPACE_DIR (" + base + ")");
+            }
+        }
+        OutputStream os = new FileOutputStream(safePath.toFile());
         try {
             Writer writer = new OutputStreamWriter(os, "UTF-8");
             svgClass.getMethod("stream", Writer.class, boolean.class).invoke(svg, writer, Boolean.TRUE);
@@ -420,7 +432,20 @@ public final class Bridge {
         if (!file.isFile()) {
             throw new IllegalArgumentException("no such file: " + file.getAbsolutePath());
         }
-        InputStream is = new FileInputStream(file);
+        Path realPath = file.toPath().toAbsolutePath().normalize().toRealPath();
+        String lowerName = realPath.getFileName().toString().toLowerCase();
+        if (!lowerName.endsWith(".dgx")) {
+            throw new IllegalArgumentException("unsupported file extension (expected .dgx): " + realPath);
+        }
+        String workspace = System.getenv("CORAS_WORKSPACE_DIR");
+        if (workspace != null && !workspace.trim().isEmpty()) {
+            Path base = new File(workspace).toPath().toAbsolutePath().normalize().toRealPath();
+            if (!realPath.startsWith(base)) {
+                throw new IllegalArgumentException(
+                        "path " + realPath + " is outside CORAS_WORKSPACE_DIR (" + base + ")");
+            }
+        }
+        InputStream is = new FileInputStream(realPath.toFile());
         Document document;
         try {
             document = XmlHelper.parse(new InputSource(is));
@@ -445,6 +470,33 @@ public final class Bridge {
             }
         }
         return loaded;
+    }
+
+    private static Path resolveOutputPath(File target, String expectedExt) throws Exception {
+        Path normalized = target.toPath().toAbsolutePath().normalize();
+        Path parent = normalized.getParent();
+        Path safePath = (parent != null && Files.exists(parent))
+                ? parent.toRealPath().resolve(normalized.getFileName())
+                : normalized;
+        String lowerName = safePath.getFileName().toString().toLowerCase();
+        if (!lowerName.endsWith(expectedExt)) {
+            throw new IllegalArgumentException(
+                    "unsupported output extension (expected " + expectedExt + "): " + safePath);
+        }
+        checkWorkspace(safePath);
+        return safePath;
+    }
+
+    private static void checkWorkspace(Path path) throws Exception {
+        String workspace = System.getenv("CORAS_WORKSPACE_DIR");
+        if (workspace == null || workspace.trim().isEmpty()) {
+            return;
+        }
+        Path base = new File(workspace).toPath().toAbsolutePath().normalize().toRealPath();
+        if (!path.startsWith(base)) {
+            throw new IllegalArgumentException(
+                    "path " + path + " is outside CORAS_WORKSPACE_DIR (" + base + ")");
+        }
     }
 
     private static String requireArg(String[] args, int index, String usage) {
