@@ -8,9 +8,12 @@ on:
 jobs:
   argv-guard:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v4
-      - uses: vldvr/argv-guard-mcp@v4.1.0
+      - uses: vldvr/argv-guard-mcp@v4.1.1
         with:
           path: .
           check-prompts: true
